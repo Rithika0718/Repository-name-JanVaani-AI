@@ -12,6 +12,7 @@ import {
   ThumbsUp,
   Zap,
 } from 'lucide-react';
+import { api } from '@/lib/api';
 
 interface Message {
   id: string;
@@ -41,7 +42,7 @@ export default function CopilotPage() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSend = (query?: string) => {
+  const handleSend = async (query?: string) => {
     const text = query || input.trim();
     if (!text) return;
 
@@ -56,21 +57,30 @@ export default function CopilotPage() {
     setInput('');
     setIsTyping(true);
 
-    // Simulate AI thinking delay
-    setTimeout(() => {
-      const response = findBestResponse(text);
+    try {
+      const response = await api.askCopilot(text);
       const assistantMessage: Message = {
         id: `msg-${Date.now()}-reply`,
         role: 'assistant',
-        content: response
-          ? response.response
+        content: response.reply,
+        timestamp: new Date(),
+      };
+      setMessages(prev => [...prev, assistantMessage]);
+    } catch (err) {
+      console.warn('Backend copilot API offline, falling back to local simulation.', err);
+      const fallbackResponse = findBestResponse(text);
+      const assistantMessage: Message = {
+        id: `msg-${Date.now()}-reply`,
+        role: 'assistant',
+        content: fallbackResponse
+          ? fallbackResponse.response
           : `## Analysis Processing\n\nI've analyzed your query: "${text}"\n\nBased on the current constituency data for Coimbatore district:\n\n- **14,832** total citizen submissions processed\n- **47** priority projects identified\n- **23** active hotspots requiring attention\n\nFor a more specific analysis, try asking one of the suggested questions or provide more detail about what you'd like to explore.\n\n*Data sourced from JanVaani AI Intelligence Engine*`,
         timestamp: new Date(),
       };
-
       setMessages(prev => [...prev, assistantMessage]);
+    } finally {
       setIsTyping(false);
-    }, 1500);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import AppShell from '@/components/layout/AppShell';
 import PriorityBadge from '@/components/ui/PriorityBadge';
 import CategoryTag from '@/components/ui/CategoryTag';
-import { recommendations } from '@/lib/data';
+import { recommendations as initialRecs } from '@/lib/data';
 import { formatCurrency, getScoreColor, getScoreBg } from '@/lib/utils';
 import {
   ChevronDown,
@@ -17,6 +17,7 @@ import {
   ArrowRight,
   Columns,
   List,
+  Sparkles,
 } from 'lucide-react';
 import Link from 'next/link';
 import {
@@ -27,11 +28,47 @@ import {
   PolarRadiusAxis,
   ResponsiveContainer,
 } from 'recharts';
+import { api } from '@/lib/api';
 
 export default function RecommendationsPage() {
-  const [expandedId, setExpandedId] = useState<string | null>(recommendations[0].id);
+  const [liveRecommendations, setLiveRecommendations] = useState(initialRecs);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [compareMode, setCompareMode] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [isRecalculating, setIsRecalculating] = useState(false);
+
+  useEffect(() => {
+    async function loadRecommendations() {
+      try {
+        const data = await api.getRecommendations();
+        if (data && data.length > 0) {
+          setLiveRecommendations(data);
+          setExpandedId(data[0].id);
+        } else {
+          setExpandedId(initialRecs[0].id);
+        }
+      } catch (err) {
+        console.warn('Backend offline, falling back to mock recommendations.', err);
+        setExpandedId(initialRecs[0].id);
+      }
+    }
+    loadRecommendations();
+  }, []);
+
+  const handleRecalculate = async () => {
+    setIsRecalculating(true);
+    try {
+      const data = await api.recalculateRecommendations();
+      if (data && data.length > 0) {
+        setLiveRecommendations(data);
+        alert('AI Priority Scores recalculated successfully!');
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Recalculation failed');
+    } finally {
+      setIsRecalculating(false);
+    }
+  };
 
   const toggleExpand = (id: string) => {
     setExpandedId(expandedId === id ? null : id);
@@ -43,7 +80,7 @@ export default function RecommendationsPage() {
     );
   };
 
-  const compareItems = recommendations.filter(r => compareIds.includes(r.id));
+  const compareItems = liveRecommendations.filter(r => compareIds.includes(r.id));
 
   return (
     <AppShell>
@@ -53,10 +90,19 @@ export default function RecommendationsPage() {
             AI Recommendations
           </h1>
           <p className="text-[13px] mt-1" style={{ color: 'var(--text-muted)' }}>
-            {recommendations.length} priority projects ranked by AI analysis • Updated 3 hours ago
+            {liveRecommendations.length} priority projects ranked by AI analysis
           </p>
         </div>
         <div className="flex items-center gap-3">
+          <button
+            onClick={handleRecalculate}
+            disabled={isRecalculating}
+            className="btn-secondary text-[13px] flex items-center gap-2"
+            style={{ padding: '8px 16px' }}
+          >
+            <Sparkles size={14} className={isRecalculating ? 'animate-spin' : ''} />
+            {isRecalculating ? 'Recalculating...' : 'Recalculate AI Scores'}
+          </button>
           <button
             onClick={() => { setCompareMode(!compareMode); setCompareIds([]); }}
             className={compareMode ? 'btn-primary text-[13px]' : 'btn-secondary text-[13px]'}
@@ -87,13 +133,13 @@ export default function RecommendationsPage() {
             </thead>
             <tbody>
               {[
-                { label: 'Priority Score', getValue: (r: typeof recommendations[0]) => `${r.priorityScore}/100` },
-                { label: 'Beneficiaries', getValue: (r: typeof recommendations[0]) => r.beneficiaries.toLocaleString() },
-                { label: 'Budget', getValue: (r: typeof recommendations[0]) => formatCurrency(r.estimatedBudget) },
-                { label: 'Linked Submissions', getValue: (r: typeof recommendations[0]) => r.linkedSubmissions.toString() },
-                { label: 'Cost per Beneficiary', getValue: (r: typeof recommendations[0]) => formatCurrency(Math.round(r.estimatedBudget / r.beneficiaries)) },
-                { label: 'Travel Time Reduction', getValue: (r: typeof recommendations[0]) => r.projectedImpact.travelTimeReduction },
-                { label: 'Satisfaction Improvement', getValue: (r: typeof recommendations[0]) => r.projectedImpact.satisfactionImprovement },
+                { label: 'Priority Score', getValue: (r: any) => `${r.priorityScore}/100` },
+                { label: 'Beneficiaries', getValue: (r: any) => r.beneficiaries.toLocaleString() },
+                { label: 'Budget', getValue: (r: any) => formatCurrency(r.estimatedBudget) },
+                { label: 'Linked Submissions', getValue: (r: any) => r.linkedSubmissions.toString() },
+                { label: 'Cost per Beneficiary', getValue: (r: any) => formatCurrency(Math.round(r.estimatedBudget / r.beneficiaries)) },
+                { label: 'Travel Time Reduction', getValue: (r: any) => r.projectedImpact.travelTimeReduction },
+                { label: 'Satisfaction Improvement', getValue: (r: any) => r.projectedImpact.satisfactionImprovement },
               ].map((row) => (
                 <tr key={row.label}>
                   <td className="font-medium" style={{ color: 'var(--text-primary)' }}>{row.label}</td>
@@ -109,7 +155,7 @@ export default function RecommendationsPage() {
 
       {/* Recommendation Cards */}
       <div className="space-y-3">
-        {recommendations.map((rec, index) => {
+        {liveRecommendations.map((rec, index) => {
           const isExpanded = expandedId === rec.id;
           const radarData = [
             { subject: 'Demand', value: rec.scoreBreakdown.citizenDemand },

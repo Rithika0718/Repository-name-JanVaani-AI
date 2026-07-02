@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import 'leaflet.heat';
 import { villages, submissions, heatmapPoints } from '@/lib/data';
 import { CATEGORY_LABELS, type IssueCategory } from '@/lib/types';
 import CategoryTag from '@/components/ui/CategoryTag';

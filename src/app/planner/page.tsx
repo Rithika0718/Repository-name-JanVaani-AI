@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import AppShell from '@/components/layout/AppShell';
 import PriorityBadge from '@/components/ui/PriorityBadge';
 import CategoryTag from '@/components/ui/CategoryTag';
 import PieChartComponent from '@/components/charts/PieChart';
-import { developmentPlans, developmentProjects, recommendations } from '@/lib/data';
+import { developmentPlans as initialPlans } from '@/lib/data';
 import { formatCurrency, getScoreColor } from '@/lib/utils';
 import {
   Plus,
@@ -21,13 +21,31 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import Link from 'next/link';
+import { api } from '@/lib/api';
 
 export default function PlannerPage() {
-  const [activePlanId, setActivePlanId] = useState(developmentPlans[0].id);
-  const activePlan = developmentPlans.find(p => p.id === activePlanId)!;
+  const [plans, setPlans] = useState<any[]>(initialPlans);
+  const [activePlanId, setActivePlanId] = useState(initialPlans[0].id);
 
-  const projectsByCategory = activePlan.projects.reduce(
-    (acc, proj) => {
+  useEffect(() => {
+    async function loadPlans() {
+      try {
+        const livePlans = await api.getPlans();
+        if (livePlans && livePlans.length > 0) {
+          setPlans(livePlans);
+          setActivePlanId(livePlans[0].id);
+        }
+      } catch (err) {
+        console.warn('Backend plans offline, using mock development plans.', err);
+      }
+    }
+    loadPlans();
+  }, []);
+
+  const activePlan = plans.find(p => p.id === activePlanId) || plans[0] || initialPlans[0];
+
+  const projectsByCategory = (activePlan.projects || []).reduce(
+    (acc: any, proj: any) => {
       const cat = proj.category;
       acc[cat] = (acc[cat] || 0) + proj.budget;
       return acc;
@@ -35,7 +53,7 @@ export default function PlannerPage() {
     {} as Record<string, number>
   );
 
-  const pieData = Object.entries(projectsByCategory).map(([cat, budget]) => ({
+  const pieData = Object.entries(projectsByCategory).map(([cat, budget]: [string, any]) => ({
     name: cat.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
     value: budget,
     color: cat === 'road_infrastructure' ? '#3b82f6' : cat === 'water_supply' ? '#06b6d4' : cat === 'healthcare' ? '#ef4444' : cat === 'electricity' ? '#f59e0b' : cat === 'education' ? '#8b5cf6' : cat === 'sanitation' ? '#10b981' : '#6366f1',
@@ -68,7 +86,7 @@ export default function PlannerPage() {
 
       {/* Plan Tabs */}
       <div className="tab-group mb-6" style={{ display: 'inline-flex' }}>
-        {developmentPlans.map((plan) => (
+        {plans.map((plan) => (
           <button
             key={plan.id}
             onClick={() => setActivePlanId(plan.id)}
@@ -129,7 +147,7 @@ export default function PlannerPage() {
             </span>
           </div>
           <p className="text-[24px] font-bold" style={{ color: 'var(--text-primary)' }}>
-            {activePlan.projects.reduce((s, p) => s + p.beneficiaries, 0).toLocaleString()}
+            {activePlan.projects.reduce((s: number, p: any) => s + p.beneficiaries, 0).toLocaleString()}
           </p>
         </div>
       </div>
@@ -146,7 +164,7 @@ export default function PlannerPage() {
             </button>
           </div>
           <div className="space-y-1 px-3 pb-4">
-            {activePlan.projects.map((project, i) => (
+            {activePlan.projects.map((project: any, i: number) => (
               <div
                 key={project.id}
                 className="flex items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-[var(--bg-hover)]"
@@ -226,9 +244,9 @@ export default function PlannerPage() {
             </h3>
             <div className="space-y-3">
               {[
-                { label: 'Total Beneficiaries', value: activePlan.projects.reduce((s, p) => s + p.beneficiaries, 0).toLocaleString() },
-                { label: 'Avg Satisfaction Improvement', value: `${Math.round(activePlan.projects.reduce((s, p) => s + p.impactForecast.satisfactionImprovement, 0) / activePlan.projects.length)}%` },
-                { label: 'Avg Budget Utilization', value: `${Math.round(activePlan.projects.reduce((s, p) => s + p.impactForecast.budgetUtilization, 0) / activePlan.projects.length)}%` },
+                { label: 'Total Beneficiaries', value: activePlan.projects.reduce((s: number, p: any) => s + p.beneficiaries, 0).toLocaleString() },
+                { label: 'Avg Satisfaction Improvement', value: `${Math.round(activePlan.projects.reduce((s: number, p: any) => s + p.impactForecast.satisfactionImprovement, 0) / activePlan.projects.length)}%` },
+                { label: 'Avg Budget Utilization', value: `${Math.round(activePlan.projects.reduce((s: number, p: any) => s + p.impactForecast.budgetUtilization, 0) / activePlan.projects.length)}%` },
               ].map((item) => (
                 <div key={item.label} className="flex items-center justify-between">
                   <span className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>{item.label}</span>
@@ -244,7 +262,7 @@ export default function PlannerPage() {
               Timeline
             </h3>
             <div className="space-y-2">
-              {activePlan.projects.map((proj) => (
+              {activePlan.projects.map((proj: any) => (
                 <div key={proj.id} className="flex items-center gap-2">
                   <span
                     className="w-1.5 h-1.5 rounded-full flex-shrink-0"

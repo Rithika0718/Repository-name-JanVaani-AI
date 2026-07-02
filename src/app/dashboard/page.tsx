@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import AppShell from '@/components/layout/AppShell';
 import KPICard from '@/components/ui/KPICard';
 import AreaChartComponent from '@/components/charts/AreaChart';
@@ -10,11 +11,11 @@ import PriorityBadge from '@/components/ui/PriorityBadge';
 import StatusIndicator from '@/components/ui/StatusIndicator';
 import CategoryTag from '@/components/ui/CategoryTag';
 import {
-  kpiMetrics,
+  kpiMetrics as initialKpis,
   monthlyTrends,
-  categoryDistribution,
+  categoryDistribution as initialCatDist,
   categoryGrowthTrends,
-  submissions,
+  submissions as initialSubmissions,
   recommendations,
   villageComparison,
 } from '@/lib/data';
@@ -27,10 +28,46 @@ import {
   Lightbulb,
   TrendingUp,
 } from 'lucide-react';
+import { api } from '@/lib/api';
 
 export default function DashboardPage() {
-  const recentSubmissions = submissions.slice(0, 8);
-  const urgentAlerts = submissions.filter(s => s.urgency === 'critical' && s.status !== 'resolved').slice(0, 4);
+  const [kpis, setKpis] = useState(initialKpis);
+  const [catDist, setCatDist] = useState(initialCatDist);
+  const [liveSubmissions, setLiveSubmissions] = useState(initialSubmissions);
+
+  useEffect(() => {
+    async function loadDashboardData() {
+      try {
+        const analytics = await api.getDashboardAnalytics();
+        if (analytics.kpis && analytics.kpis.length > 0) {
+          // Merge API KPIs with structural local icon settings
+          const mergedKpis = initialKpis.map(mockKpi => {
+            const apiKpi = analytics.kpis.find((k: any) => k.id === mockKpi.id);
+            return apiKpi ? { ...mockKpi, value: apiKpi.value, formattedValue: apiKpi.formattedValue } : mockKpi;
+          });
+          setKpis(mergedKpis);
+        }
+        if (analytics.category_distribution && analytics.category_distribution.length > 0) {
+          setCatDist(analytics.category_distribution);
+        }
+      } catch (err) {
+        console.warn('Backend analytics offline, using mock dashboard KPIs.', err);
+      }
+
+      try {
+        const complaints = await api.getComplaints();
+        if (complaints && complaints.length > 0) {
+          setLiveSubmissions(complaints);
+        }
+      } catch (err) {
+        console.warn('Backend complaints endpoint offline, using mock complaints.', err);
+      }
+    }
+    loadDashboardData();
+  }, []);
+
+  const recentSubmissions = liveSubmissions.slice(0, 8);
+  const urgentAlerts = liveSubmissions.filter(s => s.urgency === 'critical' && s.status !== 'resolved').slice(0, 4);
 
   return (
     <AppShell>
@@ -58,7 +95,7 @@ export default function DashboardPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-6 gap-4 mb-6">
-        {kpiMetrics.map((metric) => (
+        {kpis.map((metric) => (
           <KPICard key={metric.id} metric={metric} />
         ))}
       </div>
@@ -75,7 +112,7 @@ export default function DashboardPage() {
           />
         </div>
         <PieChartComponent
-          data={categoryDistribution.slice(0, 6).map(c => ({
+          data={catDist.slice(0, 6).map(c => ({
             name: c.label,
             value: c.count,
             color: c.color,

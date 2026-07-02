@@ -6,6 +6,7 @@ import { useApp } from '@/lib/context';
 import { villages, blocks } from '@/lib/data';
 import { LANGUAGE_LABELS, CATEGORY_LABELS, type Language, type IssueCategory } from '@/lib/types';
 import { generateTicketId } from '@/lib/utils';
+import { api } from '@/lib/api';
 import {
   Sparkles,
   Mic,
@@ -33,6 +34,8 @@ export default function SubmitPage() {
   const [recordingTime, setRecordingTime] = useState(0);
   const [transcribedText, setTranscribedText] = useState('');
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [audioFile, setAudioFile] = useState<File | null>(null);
   const [detectedCategory, setDetectedCategory] = useState<IssueCategory | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [ticketId, setTicketId] = useState('');
@@ -69,6 +72,7 @@ export default function SubmitPage() {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      setImageFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
         setUploadedImage(reader.result as string);
@@ -100,40 +104,39 @@ export default function SubmitPage() {
     }
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const content = inputTab === 'voice' ? transcribedText : textInput;
     if (!content && !uploadedImage) return;
     if (!selectedVillage) return;
 
     setIsProcessing(true);
-    const newTicketId = generateTicketId();
-
-    setTimeout(() => {
-      const village = villages.find(v => v.id === selectedVillage)!;
-      addSubmission({
-        id: `sub-new-${Date.now()}`,
-        ticketId: newTicketId,
-        citizenName: 'Citizen User',
-        phone: '+91 9876543210',
-        village,
-        ward: `Ward ${Math.floor(Math.random() * village.wardCount) + 1}`,
-        category: detectedCategory || 'other',
-        inputMethod: inputTab,
-        language,
-        originalText: content,
-        translatedText: content,
-        summary: content.substring(0, 80) + '...',
-        sentiment: 'negative',
-        urgency: 'high',
-        status: 'pending',
-        theme: 'General',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
-      setTicketId(newTicketId);
+    try {
+      const fd = new FormData();
+      fd.append('citizen_name', 'Citizen User');
+      fd.append('phone', '+91 9876543210');
+      fd.append('village_id', selectedVillage);
+      const villageObj = villages.find(v => v.id === selectedVillage)!;
+      fd.append('ward', `Ward ${Math.floor(Math.random() * villageObj.wardCount) + 1}`);
+      fd.append('language', language);
+      fd.append('input_method', inputTab);
+      fd.append('original_text', content);
+      
+      if (imageFile) {
+        fd.append('image_file', imageFile);
+      }
+      if (audioFile) {
+        fd.append('audio_file', audioFile);
+      }
+      
+      const result = await api.createComplaint(fd);
+      addSubmission(result);
+      setTicketId(result.ticketId);
       setIsProcessing(false);
       setStep('success');
-    }, 2000);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Error submitting concern');
+      setIsProcessing(false);
+    }
   };
 
   if (step === 'success') {
