@@ -1,0 +1,39 @@
+services:
+  # FastAPI Backend Service
+  - type: web
+    name: janvaani-backend
+    env: docker
+    dockerfilePath: backend/Dockerfile
+    dockerContext: backend
+    plan: free
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite+aiosqlite:////data/janvaani.db
+      - key: SECRET_KEY
+        generateValue: true
+      - key: REDIS_HOST
+        value: localhost
+      - key: REDIS_PORT
+        value: "6379"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GOOGLE_APPLICATION_CREDENTIALS
+        sync: false
+    disk:
+      name: database-volume
+      mountPath: /data
+      sizeGB: 1
+
+  # Next.js Frontend Service
+  - type: web
+    name: janvaani-frontend
+    env: node
+    buildCommand: npm run build
+    startCommand: npm run start
+    plan: free
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
+        fromService:
+          name: janvaani-backend
+          type: web
+          property: host

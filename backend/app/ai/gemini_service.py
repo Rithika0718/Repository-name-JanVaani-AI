@@ -2,7 +2,7 @@ import json
 import logging
 from typing import Dict, Any, Optional
 import google.generativeai as genai
-from backend.app.config import settings
+from app.config import settings
 
 logger = logging.getLogger(__name__)
 

@@ -2,7 +2,7 @@ import datetime
 import json
 from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Text
 from sqlalchemy.orm import relationship
-from backend.app.database.session import Base
+from app.database.session import Base
 
 class User(Base):
     __tablename__ = "users"

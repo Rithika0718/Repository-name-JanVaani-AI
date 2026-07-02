@@ -4,7 +4,7 @@ from typing import Dict, Any, List
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 import google.generativeai as genai
-from backend.app.config import settings
+from app.config import settings
 
 logger = logging.getLogger(__name__)
 

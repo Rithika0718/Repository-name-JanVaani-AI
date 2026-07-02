@@ -7,9 +7,9 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
-from backend.app.config import settings
-from backend.app.database.session import get_db
-from backend.app.models.models import User
+from app.config import settings
+from app.database.session import get_db
+from app.models.models import User
 
 # OAuth2 scheme for extracting tokens
 oauth2_scheme = OAuth2PasswordBearer(

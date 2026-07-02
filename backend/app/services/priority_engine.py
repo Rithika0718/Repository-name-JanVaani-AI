@@ -1,6 +1,6 @@
 import math
 from typing import Dict, Any, List
-from backend.app.models.models import Village, Complaint
+from app.models.models import Village, Complaint
 
 def compute_priority_score(
     village: Village,

@@ -8,13 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import func, desc
 
-from backend.app.database.session import get_db
-from backend.app.models.models import User, Village, Complaint, Project, Recommendation, DevelopmentPlan, Report, Notification, AuditLog, Prediction
-from backend.app.schemas import schemas
-from backend.app.auth import auth
-from backend.app.ai import gemini_service, speech_service, copilot_agent
-from backend.app.services import priority_engine, prediction_engine
-from backend.app.utils import pdf_generator # We will create this simple PDF outline next
+from app.database.session import get_db
+from app.models.models import User, Village, Complaint, Project, Recommendation, DevelopmentPlan, Report, Notification, AuditLog, Prediction
+from app.schemas import schemas
+from app.auth import auth
+from app.ai import gemini_service, speech_service, copilot_agent
+from app.services import priority_engine, prediction_engine
+from app.utils import pdf_generator # We will create this simple PDF outline next
 
 logger = logging.getLogger(__name__)
 router = APIRouter()

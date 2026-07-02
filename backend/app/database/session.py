@@ -2,7 +2,7 @@ import os
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import declarative_base
 
-from backend.app.config import settings
+from app.config import settings
 
 # Load connection strings from config
 DATABASE_URL = settings.DATABASE_URL

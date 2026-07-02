@@ -2,9 +2,9 @@ import asyncio
 import datetime
 import random
 from sqlalchemy.future import select
-from backend.app.database.session import AsyncSessionLocal, Base, engine
-from backend.app.models.models import User, Village, Complaint, Project, Recommendation, DevelopmentPlan, Report
-from backend.app.auth.auth import get_password_hash
+from app.database.session import AsyncSessionLocal, Base, engine
+from app.models.models import User, Village, Complaint, Project, Recommendation, DevelopmentPlan, Report
+from app.auth.auth import get_password_hash
 
 # ─── Villages ───
 VILLAGES_SEED = [

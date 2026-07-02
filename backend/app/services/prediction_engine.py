@@ -2,8 +2,8 @@ import logging
 import json
 from typing import List, Dict, Any
 import google.generativeai as genai
-from backend.app.config import settings
-from backend.app.models.models import Village, Complaint, Project
+from app.config import settings
+from app.models.models import Village, Complaint, Project
 
 logger = logging.getLogger(__name__)
 
